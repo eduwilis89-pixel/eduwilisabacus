@@ -613,28 +613,40 @@
       text-align: center;
     }
 
-    /* --- BRIGHT ELECTRIC CYAN FOR 1K (Rod 3) AND 10^7 (Rod 7) --- */
+    /* --- BRIGHT ELECTRIC CYAN FOR 1 (Rod 0), 1K (Rod 3), 1M (Rod 6), AND 10^9 (Rod 9) --- */
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="0"] .bead,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="0"] .bead,
     .abacus-board:not(.shadow-mode) .rod-column[data-rod="3"] .bead,
     .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="3"] .bead,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="7"] .bead,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="7"] .bead {
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="6"] .bead,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="6"] .bead,
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="9"] .bead,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="9"] .bead {
       background: radial-gradient(circle at 35% 30%, #bae6fd 0%, #38bdf8 55%, #0284c7 100%);
       border-color: #0369a1;
     }
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="0"] .bead.active,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="0"] .bead.active,
     .abacus-board:not(.shadow-mode) .rod-column[data-rod="3"] .bead.active,
     .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="3"] .bead.active,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="7"] .bead.active,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="7"] .bead.active {
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="6"] .bead.active,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="6"] .bead.active,
+    .abacus-board:not(.shadow-mode) .rod-column[data-rod="9"] .bead.active,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="9"] .bead.active {
       background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #7dd3fc 50%, #0ea5e9 100%);
       box-shadow: 0 4px 12px rgba(56, 189, 248, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.85);
     }
+    .rod-column[data-rod="0"] .unit-dot,
     .rod-column[data-rod="3"] .unit-dot,
-    .rod-column[data-rod="7"] .unit-dot {
+    .rod-column[data-rod="6"] .unit-dot,
+    .rod-column[data-rod="9"] .unit-dot {
       background: #7dd3fc;
       box-shadow: 0 0 8px #38bdf8;
     }
+    .rod-label-item[data-rod="0"],
     .rod-label-item[data-rod="3"],
-    .rod-label-item[data-rod="7"] {
+    .rod-label-item[data-rod="6"],
+    .rod-label-item[data-rod="9"] {
       color: #7dd3fc;
       font-weight: 900;
       text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
