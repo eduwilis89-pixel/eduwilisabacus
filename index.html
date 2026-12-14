@@ -613,43 +613,34 @@
       text-align: center;
     }
 
-    /* --- BRIGHT ELECTRIC CYAN FOR 1 (Rod 0), 1K (Rod 3), 1M (Rod 6), AND 10^9 (Rod 9) --- */
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="0"] .bead,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="0"] .bead,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="3"] .bead,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="3"] .bead,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="6"] .bead,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="6"] .bead,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="9"] .bead,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="9"] .bead {
+    /* --- BRIGHT ELECTRIC CYAN FOR 1, 1K, 1M, 10^9 UNIT-MARKER RODS --- */
+    .abacus-board:not(.shadow-mode) .rod-column.is-cyan-rod .bead,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column.is-cyan-rod .bead {
       background: radial-gradient(circle at 35% 30%, #bae6fd 0%, #38bdf8 55%, #0284c7 100%);
       border-color: #0369a1;
     }
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="0"] .bead.active,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="0"] .bead.active,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="3"] .bead.active,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="3"] .bead.active,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="6"] .bead.active,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="6"] .bead.active,
-    .abacus-board:not(.shadow-mode) .rod-column[data-rod="9"] .bead.active,
-    .abacus-board.shadow-mode.reveal-shadow .rod-column[data-rod="9"] .bead.active {
+    .abacus-board:not(.shadow-mode) .rod-column.is-cyan-rod .bead.active,
+    .abacus-board.shadow-mode.reveal-shadow .rod-column.is-cyan-rod .bead.active {
       background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #7dd3fc 50%, #0ea5e9 100%);
       box-shadow: 0 4px 12px rgba(56, 189, 248, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.85);
     }
-    .rod-column[data-rod="0"] .unit-dot,
-    .rod-column[data-rod="3"] .unit-dot,
-    .rod-column[data-rod="6"] .unit-dot,
-    .rod-column[data-rod="9"] .unit-dot {
+    .rod-column.is-cyan-rod .unit-dot {
       background: #7dd3fc;
       box-shadow: 0 0 8px #38bdf8;
     }
-    .rod-label-item[data-rod="0"],
-    .rod-label-item[data-rod="3"],
-    .rod-label-item[data-rod="6"],
-    .rod-label-item[data-rod="9"] {
+    .rod-label-item.is-cyan-rod {
       color: #7dd3fc;
       font-weight: 900;
       text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    }
+
+    /* Decimal Separator Line between Units (1) and Tenths (0.1) */
+    .rod-column.decimal-separator {
+      border-right: 2px dashed rgba(56, 189, 248, 0.65);
+    }
+    .rod-label-item.is-decimal-label {
+      color: #fde68a;
+      font-weight: 800;
     }
 
     /* --- BOTTOM CONTROLS & KEYPAD --- */
@@ -717,6 +708,14 @@
 
     .keypad-grid.visible {
       display: grid;
+    }
+
+    .keypad-grid.decimal-keypad {
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    .keypad-grid.decimal-keypad .key-btn.submit {
+      grid-column: span 2;
     }
 
     .key-btn {
@@ -1030,6 +1029,7 @@
       <button class="key-btn" data-key="3">3</button>
       <button class="key-btn" data-key="4">4</button>
       <button class="key-btn" data-key="5">5</button>
+      <button class="key-btn" id="keyDot" data-key="." style="display:none;">.</button>
       <button class="key-btn clear" data-key="C">⌫</button>
       <button class="key-btn" data-key="6">6</button>
       <button class="key-btn" data-key="7">7</button>
@@ -1097,6 +1097,7 @@
           <div class="diff-pill" data-diff="2">Lv 2<br>Tens</div>
           <div class="diff-pill" data-diff="3">Lv 3<br>Hundreds</div>
           <div class="diff-pill" data-diff="4">Lv 4<br>Thousands</div>
+          <div class="diff-pill" data-diff="5" style="grid-column: span 4; border-color: rgba(56, 189, 248, 0.45);">Lv 5 • Decimal (0.01)</div>
         </div>
       </div>
 
@@ -1246,7 +1247,8 @@
         // Game State
         this.mode = 'challenge'; // challenge | blitz | speedread | sandbox | shadow
         this.operation = 'addsub'; // addsub | mul | div | mix
-        this.difficulty = 1;     // 1..4
+        this.difficulty = 1;     // 1..5 (5 = Decimal)
+        this.decimalPlaces = 0;  // 0 for Lv 1-4, 2 for Lv 5 Decimal
         this.score = 0;
         this.streak = 0;
         this.targetValue = 0;
@@ -1298,6 +1300,7 @@
         this.timerBarFill = document.getElementById('timerBarFill');
         this.menuModal = document.getElementById('menuModal');
         this.speedKeypad = document.getElementById('speedKeypad');
+        this.keyDot = document.getElementById('keyDot');
         this.btnReset = document.getElementById('btnReset');
         this.btnHint = document.getElementById('btnHint');
         this.hintBannerEl = document.getElementById('hintBanner');
@@ -1438,6 +1441,7 @@
           }
           if (this.mode !== 'speedread') return;
           if (e.key >= '0' && e.key <= '9') this.handleKeypad(e.key);
+          else if ((e.key === '.' || e.key === ',') && this.decimalPlaces > 0) this.handleKeypad('.');
           else if (e.key === 'Backspace') this.handleKeypad('C');
           else if (e.key === 'Enter') this.handleKeypad('OK');
         });
@@ -1488,10 +1492,16 @@
         beam.style.height = `${beamH}px`;
         this.boardEl.appendChild(beam);
 
-        // Render rods from left (highest place value) to right (Units = index 0)
+        // Render rods from left (highest place value) to right (lowest = index 0)
         for (let r = this.visibleRods - 1; r >= 0; r--) {
+          const placePow = r - this.decimalPlaces;
+          const isCyanRod = placePow >= 0 && placePow % 3 === 0;
+          const isDecimalRod = placePow < 0;
+
           const col = document.createElement('div');
           col.className = 'rod-column';
+          if (isCyanRod) col.classList.add('is-cyan-rod');
+          if (this.decimalPlaces > 0 && placePow === 0) col.classList.add('decimal-separator');
           col.dataset.rod = r;
           col.style.width = `${colW}px`;
 
@@ -1499,8 +1509,8 @@
           shaft.className = 'rod-shaft';
           col.appendChild(shaft);
 
-          // Unit dot every 3rd rod (0, 3, 6, 9...)
-          if (r % 3 === 0) {
+          // Unit dot every 3rd whole-number rod (1, 1K, 1M, 10^9...)
+          if (isCyanRod) {
             const dot = document.createElement('div');
             dot.className = 'unit-dot';
             dot.style.top = `${beamTop + beamH / 2}px`;
@@ -1561,6 +1571,8 @@
           // Place value footer label
           const lbl = document.createElement('div');
           lbl.className = 'rod-label-item';
+          if (isCyanRod) lbl.classList.add('is-cyan-rod');
+          if (isDecimalRod) lbl.classList.add('is-decimal-label');
           lbl.dataset.rod = r;
           lbl.style.width = `${colW}px`;
           lbl.textContent = this.formatPlaceLabel(r);
@@ -1571,15 +1583,39 @@
         this.syncGhostBeadPositions();
       }
 
+      getScale() {
+        return Math.pow(10, this.decimalPlaces);
+      }
+
+      formatScaled(rawInt) {
+        if (this.decimalPlaces === 0) {
+          return Number(rawInt).toLocaleString('en-US');
+        }
+        const val = rawInt / this.getScale();
+        return val.toLocaleString('en-US', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: this.decimalPlaces
+        });
+      }
+
       formatPlaceLabel(rodIndex) {
-        if (rodIndex === 0) return '1';
-        if (rodIndex === 1) return '10';
-        if (rodIndex === 2) return '100';
-        if (rodIndex === 3) return '1K';
-        if (rodIndex === 4) return '10K';
-        if (rodIndex === 5) return '100K';
-        if (rodIndex === 6) return '1M';
-        return `10^${rodIndex}`;
+        const p = rodIndex - this.decimalPlaces;
+        if (p === -2) return '0.01';
+        if (p === -1) return '0.1';
+        if (p === 0) return '1';
+        if (p === 1) return '10';
+        if (p === 2) return '100';
+        if (p === 3) return '1K';
+        if (p === 4) return '10K';
+        if (p === 5) return '100K';
+        if (p === 6) return '1M';
+        if (p === 7) return '10M';
+        if (p === 8) return '100M';
+        if (p === 9) return '1B';
+        if (p === 10) return '10B';
+        if (p === 11) return '100B';
+        if (p === 12) return '1T';
+        return `${Math.pow(10, p)}`;
       }
 
       /**
@@ -1731,8 +1767,10 @@
         this.score = 0;
         this.streak = 0;
         this.isTransitioning = false;
+        this.decimalPlaces = this.difficulty === 5 ? 2 : 0;
         this.stopTimer();
         this.resetAbacus(false);
+        this.renderBoard();
 
         const modeNames = {
           challenge: '🎯 TARGET CHALLENGE',
@@ -1751,7 +1789,8 @@
           1: 'LV 1: UNITS',
           2: 'LV 2: TENS',
           3: 'LV 3: HUNDREDS',
-          4: 'LV 4: THOUSANDS'
+          4: 'LV 4: THOUSANDS',
+          5: 'LV 5: DECIMAL'
         };
 
         this.labelModeEl.textContent = modeNames[this.mode];
@@ -1767,6 +1806,8 @@
         this.boardEl.classList.toggle('shadow-mode', this.mode === 'shadow');
         this.boardEl.classList.remove('reveal-shadow');
         this.speedKeypad.classList.toggle('visible', this.mode === 'speedread');
+        this.speedKeypad.classList.toggle('decimal-keypad', this.mode === 'speedread' && this.decimalPlaces > 0);
+        if (this.keyDot) this.keyDot.style.display = (this.mode === 'speedread' && this.decimalPlaces > 0) ? 'block' : 'none';
         this.btnReset.style.display = this.mode === 'speedread' ? 'none' : 'inline-flex';
         this.btnHint.style.display = this.mode === 'sandbox' ? 'none' : 'inline-flex';
         this.btnReplayFlash.style.display = this.mode === 'shadow' ? 'inline-flex' : 'none';
@@ -1839,9 +1880,15 @@
         }
 
         if (this.mode === 'speedread') {
-          const maxNum = this.difficulty === 1 ? 9 : this.difficulty === 2 ? 99 : this.difficulty === 3 ? 999 : 9999;
-          const minNum = this.difficulty === 1 ? 1 : Math.pow(10, this.difficulty - 1);
-          this.targetValue = Math.floor(Math.random() * (maxNum - minNum + 1)) + minNum;
+          if (this.difficulty === 5) {
+            let v = Math.floor(Math.random() * (9995 - 15 + 1)) + 15;
+            if (v % 100 === 0) v += 25;
+            this.targetValue = v;
+          } else {
+            const maxNum = this.difficulty === 1 ? 9 : this.difficulty === 2 ? 99 : this.difficulty === 3 ? 999 : 9999;
+            const minNum = this.difficulty === 1 ? 1 : Math.pow(10, this.difficulty - 1);
+            this.targetValue = Math.floor(Math.random() * (maxNum - minNum + 1)) + minNum;
+          }
           this.currentProblem = { expression: '', answer: this.targetValue };
           this.setAbacusValue(this.targetValue);
           this.problemText = '?';
@@ -1886,18 +1933,21 @@
           return [{ text: trimmed, expected: finalAnswer }];
         }
 
+        const scale = this.getScale();
         const steps = [];
-        let running = parseInt(tokens[0], 10);
-        if (isNaN(running)) return [{ text: trimmed, expected: finalAnswer }];
+        const firstVal = parseFloat(tokens[0]);
+        if (isNaN(firstVal)) return [{ text: trimmed, expected: finalAnswer }];
+        let running = Math.round(firstVal * scale);
         steps.push({ text: tokens[0], expected: running });
 
         for (let i = 1; i < tokens.length; i += 2) {
           const op = tokens[i];
           const numStr = tokens[i + 1];
-          const val = parseInt(numStr, 10);
-          if ((op !== '+' && op !== '-') || isNaN(val)) {
+          const rawVal = parseFloat(numStr);
+          if ((op !== '+' && op !== '-') || isNaN(rawVal)) {
             return [{ text: trimmed, expected: finalAnswer }];
           }
+          const val = Math.round(rawVal * scale);
           running = op === '+' ? running + val : running - val;
           steps.push({ text: `${op} ${numStr}`, expected: running });
         }
@@ -1938,7 +1988,7 @@
             this.btnHint.textContent = '💡 Show Answer';
           } else if (this.hintStage === 1) {
             this.hintStage = 2;
-            this.hintBannerEl.innerHTML = `<strong>Answer:</strong> ${this.targetValue.toLocaleString('en-US')} — Type it on the keypad!`;
+            this.hintBannerEl.innerHTML = `<strong>Answer:</strong> ${this.formatScaled(this.targetValue)} — Type it on the keypad!`;
             this.hintBannerEl.classList.add('visible');
             this.btnHint.textContent = '🙈 Hide Hint';
           } else {
@@ -1960,12 +2010,36 @@
         const expr = this.mode === 'shadow'
           ? this.shadowSequence.map(s => s.text).join(' ')
           : (this.problemText || '').trim();
+        const scale = this.getScale();
 
         // Multiplication: split by place value or repeated addition
         if (expr.includes('×')) {
           const [aStr, bStr] = expr.split('×').map(s => s.trim());
-          const a = parseInt(aStr, 10);
-          const b = parseInt(bStr, 10);
+          const a = parseFloat(aStr);
+          const b = parseFloat(bStr);
+
+          // Decimal multiplication: split a into whole part + fractional part
+          if (this.decimalPlaces > 0) {
+            const wholeA = Math.floor(a);
+            const fracA = Math.round((a - wholeA) * scale) / scale;
+            const steps = [];
+            let running = 0;
+            if (wholeA > 0) {
+              const part = Math.round(wholeA * b * scale);
+              running += part;
+              steps.push({ action: `${wholeA} × ${b} = ${this.formatScaled(part)}`, value: running });
+            }
+            if (fracA > 0) {
+              const part = this.targetValue - running;
+              running += part;
+              steps.push({
+                action: `${steps.length === 0 ? '' : '+ '}(${fracA} × ${b} = ${this.formatScaled(part)})`,
+                value: running
+              });
+            }
+            return steps.length ? steps : [{ action: `${a} × ${b}`, value: this.targetValue }];
+          }
+
           const steps = [];
           let running = 0;
 
@@ -2007,23 +2081,23 @@
         // Division: build quotient digit-by-digit from left to right
         if (expr.includes('÷')) {
           const [divdStr, divrStr] = expr.split('÷').map(s => s.trim());
-          const dividend = parseInt(divdStr, 10);
-          const divisor = parseInt(divrStr, 10);
+          const dividendScaled = Math.round(parseFloat(divdStr) * scale);
+          const divisor = parseFloat(divrStr);
           const qStr = String(this.targetValue);
           const steps = [];
           let runningQ = 0;
-          let remaining = dividend;
+          let remainingScaled = dividendScaled;
 
           for (let i = 0; i < qStr.length; i++) {
             const d = parseInt(qStr[i], 10);
             if (d === 0) continue;
-            const partQ = d * Math.pow(10, qStr.length - 1 - i);
-            const used = partQ * divisor;
-            remaining -= used;
-            runningQ += partQ;
-            const remNote = remaining > 0 ? ` (left ${remaining.toLocaleString('en-US')})` : '';
+            const partQScaled = d * Math.pow(10, qStr.length - 1 - i);
+            const usedScaled = Math.round(partQScaled * divisor);
+            remainingScaled -= usedScaled;
+            runningQ += partQScaled;
+            const remNote = remainingScaled > 0 ? ` (left ${this.formatScaled(remainingScaled)})` : '';
             steps.push({
-              action: `${divisor} × ${partQ.toLocaleString('en-US')} = ${used.toLocaleString('en-US')}${remNote}`,
+              action: `${divisor} × ${this.formatScaled(partQScaled)} = ${this.formatScaled(usedScaled)}${remNote}`,
               value: runningQ
             });
           }
@@ -2032,20 +2106,21 @@
 
         // Addition & Subtraction: step-by-step sliding
         const tokens = expr.split(/\s+/).filter(Boolean);
-        if (tokens.length === 0) return [{ action: `Set ${this.targetValue}`, value: this.targetValue }];
+        if (tokens.length === 0) return [{ action: `Set ${this.formatScaled(this.targetValue)}`, value: this.targetValue }];
 
         const steps = [];
-        let running = parseInt(tokens[0], 10);
-        steps.push({ action: `Slide ${running.toLocaleString('en-US')}`, value: running });
+        let running = Math.round(parseFloat(tokens[0]) * scale);
+        steps.push({ action: `Slide ${this.formatScaled(running)}`, value: running });
 
         for (let i = 1; i < tokens.length; i += 2) {
           const op = tokens[i];
-          const val = parseInt(tokens[i + 1], 10);
-          if (isNaN(val)) break;
+          const rawVal = parseFloat(tokens[i + 1]);
+          if (isNaN(rawVal)) break;
+          const valScaled = Math.round(rawVal * scale);
 
-          // For 2-term multi-digit problems, animate place value by place value (e.g. +30 then +5)
-          if (tokens.length === 3 && val >= 10) {
-            const vStr = String(val);
+          // For 2-term multi-digit whole problems, animate place value by place value
+          if (this.decimalPlaces === 0 && tokens.length === 3 && valScaled >= 10) {
+            const vStr = String(valScaled);
             for (let p = 0; p < vStr.length; p++) {
               const d = parseInt(vStr[p], 10);
               if (d === 0) continue;
@@ -2057,9 +2132,9 @@
               });
             }
           } else {
-            running = op === '+' ? running + val : running - val;
+            running = op === '+' ? running + valScaled : running - valScaled;
             steps.push({
-              action: `${op} ${val.toLocaleString('en-US')}`,
+              action: `${op} ${this.formatScaled(valScaled)}`,
               value: running
             });
           }
@@ -2099,11 +2174,11 @@
             const stepTag = `Step ${idx + 1}/${steps.length}`;
             if (isLast) {
               this.hintBannerEl.innerHTML =
-                `<strong>${stepTag}: ${step.action} → Result: ${step.value.toLocaleString('en-US')}</strong><br>` +
+                `<strong>${stepTag}: ${step.action} → Result: ${this.formatScaled(step.value)}</strong><br>` +
                 `<span style="opacity:0.88;">Now slide your beads to match the glowing ghost!</span>`;
             } else {
               this.hintBannerEl.innerHTML =
-                `<strong>${stepTag}:</strong> ${step.action} → Ghost shows <strong>${step.value.toLocaleString('en-US')}</strong>`;
+                `<strong>${stepTag}:</strong> ${step.action} → Ghost shows <strong>${this.formatScaled(step.value)}</strong>`;
             }
           }, startDelayMs + idx * stepIntervalMs);
           this.hintTimeouts.push(t);
@@ -2260,11 +2335,14 @@
           1: { steps: 3, minStart: 1, maxStart: 5, minVal: 1, maxVal: 4, minTotal: 1, maxTotal: 9 },
           2: { steps: 3, minStart: 12, maxStart: 55, minVal: 5, maxVal: 35, minTotal: 10, maxTotal: 99 },
           3: { steps: 4, minStart: 120, maxStart: 550, minVal: 45, maxVal: 280, minTotal: 100, maxTotal: 999 },
-          4: { steps: 4, minStart: 1200, maxStart: 5500, minVal: 350, maxVal: 2400, minTotal: 1000, maxTotal: 9999 }
+          4: { steps: 4, minStart: 1200, maxStart: 5500, minVal: 350, maxVal: 2400, minTotal: 1000, maxTotal: 9999 },
+          5: { steps: 3, minStart: 125, maxStart: 850, minVal: 25, maxVal: 450, minTotal: 25, maxTotal: 2500 }
         }[diff];
 
+        const fmt = (v) => diff === 5 ? (v / 100).toString() : `${v}`;
         let running = randInt(cfg.minStart, cfg.maxStart);
-        const steps = [{ text: `${running}`, delta: running }];
+        if (diff === 5) running = Math.round(running / 5) * 5;
+        const steps = [{ text: fmt(running), delta: running }];
 
         for (let i = 1; i < cfg.steps; i++) {
           const canAddMax = Math.min(cfg.maxVal, cfg.maxTotal - running);
@@ -2277,13 +2355,15 @@
           else if (canSub) doSub = true;
 
           if (doSub) {
-            const val = randInt(cfg.minVal, canSubMax);
+            let val = randInt(cfg.minVal, canSubMax);
+            if (diff === 5) val = Math.max(5, Math.round(val / 5) * 5);
             running -= val;
-            steps.push({ text: `- ${val}`, delta: -val });
+            steps.push({ text: `- ${fmt(val)}`, delta: -val });
           } else {
-            const val = randInt(1, Math.max(1, canAddMax));
+            let val = randInt(1, Math.max(1, canAddMax));
+            if (diff === 5) val = Math.max(5, Math.round(val / 5) * 5);
             running += val;
-            steps.push({ text: `+ ${val}`, delta: val });
+            steps.push({ text: `+ ${fmt(val)}`, delta: val });
           }
         }
         return { steps, answer: running };
@@ -2295,7 +2375,7 @@
         const captionEl = document.getElementById('promptCaption');
         if (captionEl) captionEl.textContent = 'WATCH THE FLASHING NUMBERS:';
 
-        const intervalMs = this.difficulty === 1 ? 950 : this.difficulty === 2 ? 850 : this.difficulty === 3 ? 750 : 650;
+        const intervalMs = this.difficulty === 1 ? 950 : this.difficulty === 2 ? 850 : this.difficulty === 3 ? 750 : 700;
 
         this.shadowSequence.forEach((step, idx) => {
           const t = setTimeout(() => {
@@ -2319,6 +2399,22 @@
       generateMultiplyProblem(diff) {
         const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
         let a, b;
+
+        if (diff === 5) {
+          // Level 5: Decimal (exact up to 2 decimal places, answer scaled x100)
+          if (Math.random() < 0.55) {
+            const a10 = randInt(11, 95);
+            a = a10 / 10;
+            b = randInt(2, 9);
+            return { a, b, expression: `${a} × ${b}`, answer: Math.round(a10 * b * 10) };
+          } else {
+            const a10 = randInt(11, 45);
+            const b10 = randInt(11, 25);
+            a = a10 / 10;
+            b = b10 / 10;
+            return { a, b, expression: `${a} × ${b}`, answer: a10 * b10 };
+          }
+        }
 
         if (diff === 1) {
           // Level 1: Units only (product 2..9)
@@ -2361,6 +2457,15 @@
       generateDivideProblem(diff) {
         const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
         let divisor, quotient;
+
+        if (diff === 5) {
+          // Level 5: Decimal (exact quotient up to 2 decimal places, answer scaled x100)
+          divisor = randInt(2, 9);
+          let scaledQ = randInt(5, 195) * 5; // 0.25 .. 9.75 in clean 0.05 steps
+          if (scaledQ % 100 === 0) scaledQ += 25;
+          const dividend = (divisor * scaledQ) / 100;
+          return { dividend, divisor, expression: `${dividend} ÷ ${divisor}`, answer: scaledQ };
+        }
 
         if (diff === 1) {
           // Level 1: Units only (dividend 4..9, exact integer quotient)
@@ -2434,11 +2539,26 @@
           return { expression: `${a} + ${b} - ${c}`, answer: a + b - c };
         }
 
-        // Level 4: Up to Thousands (1,000..9,999)
-        const a = randInt(1250, 5600);
-        const b = randInt(1050, Math.min(4200, 9999 - a));
-        const c = randInt(450, Math.min(3200, a + b - 1000));
-        return { expression: `${a} + ${b} - ${c}`, answer: a + b - c };
+        if (diff === 4) {
+          // Level 4: Up to Thousands (1,000..9,999)
+          const a = randInt(1250, 5600);
+          const b = randInt(1050, Math.min(4200, 9999 - a));
+          const c = randInt(450, Math.min(3200, a + b - 1000));
+          return { expression: `${a} + ${b} - ${c}`, answer: a + b - c };
+        }
+
+        // Level 5: Decimal (up to 2 decimal places, answer scaled x100)
+        const aS = randInt(25, 250) * 5; // 1.25 .. 12.50
+        const bS = randInt(15, 180) * 5; // 0.75 .. 9.00
+        const aD = aS / 100;
+        const bD = bS / 100;
+        if (Math.random() < 0.45) {
+          return { expression: `${aD} + ${bD}`, answer: aS + bS };
+        }
+        const maxCS = Math.min(160, Math.floor((aS + bS - 25) / 5));
+        const cS = randInt(5, Math.max(5, maxCS)) * 5;
+        const cD = cS / 100;
+        return { expression: `${aD} + ${bD} - ${cD}`, answer: aS + bS - cS };
       }
 
       onAbacusChanged() {
@@ -2480,9 +2600,15 @@
         if (key === 'C') {
           this.userTypedInput = this.userTypedInput.slice(0, -1);
           this.sound.playClack(-40);
+        } else if (key === '.') {
+          if (this.decimalPlaces > 0 && !this.userTypedInput.includes('.')) {
+            this.userTypedInput = this.userTypedInput === '' ? '0.' : this.userTypedInput + '.';
+            this.sound.playClack(30);
+          }
         } else if (key === 'OK') {
-          if (this.userTypedInput === '') return;
-          const guess = parseInt(this.userTypedInput, 10);
+          if (this.userTypedInput === '' || this.userTypedInput === '.') return;
+          const parsed = parseFloat(this.userTypedInput);
+          const guess = isNaN(parsed) ? NaN : Math.round(parsed * this.getScale());
           if (guess === this.targetValue) {
             this.handleCorrectAnswer();
           } else {
@@ -2492,7 +2618,7 @@
             this.flashDisplay('wrong-flash');
             this.userTypedInput = '';
           }
-        } else if (this.userTypedInput.length < 8) {
+        } else if (this.userTypedInput.length < 10) {
           this.userTypedInput += key;
           this.sound.playClack(30);
         }
@@ -2522,9 +2648,9 @@
           const doneHtml = this.problemSteps
             .map(s => `<span class="expr-step done">${s.text}</span>`)
             .join('');
-          this.targetDisplayEl.innerHTML = `${doneHtml} <span class="expr-step done">= ${this.targetValue.toLocaleString('en-US')}</span>`;
+          this.targetDisplayEl.innerHTML = `${doneHtml} <span class="expr-step done">= ${this.formatScaled(this.targetValue)}</span>`;
         } else {
-          this.targetDisplayEl.textContent = `✓ ${this.targetValue.toLocaleString('en-US')}`;
+          this.targetDisplayEl.textContent = `✓ ${this.formatScaled(this.targetValue)}`;
         }
 
         const captionEl = document.getElementById('promptCaption');
@@ -2549,10 +2675,16 @@
         if (this.mode === 'sandbox') {
           if (captionEl) captionEl.textContent = 'CURRENT ABACUS VALUE:';
           const val = this.getAbacusValue();
-          this.targetDisplayEl.textContent = this.hideSandboxNumber ? '•••••' : val.toLocaleString('en-US');
+          this.targetDisplayEl.textContent = this.hideSandboxNumber ? '•••••' : this.formatScaled(val);
         } else if (this.mode === 'speedread') {
           if (captionEl) captionEl.textContent = 'TYPE THE NUMBER SHOWN ON BEADS:';
-          this.targetDisplayEl.textContent = this.userTypedInput === '' ? '?' : Number(this.userTypedInput).toLocaleString('en-US');
+          if (this.userTypedInput === '') {
+            this.targetDisplayEl.textContent = '?';
+          } else if (this.decimalPlaces > 0) {
+            this.targetDisplayEl.textContent = this.userTypedInput;
+          } else {
+            this.targetDisplayEl.textContent = Number(this.userTypedInput).toLocaleString('en-US');
+          }
         } else if ((this.mode === 'challenge' || this.mode === 'blitz') && this.problemSteps.length > 1) {
           if (captionEl) captionEl.textContent = 'SLIDE BEADS STEP BY STEP:';
           this.targetDisplayEl.innerHTML = this.problemSteps.map((step, idx) => {
